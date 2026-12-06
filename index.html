@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Викуля" />
+  <meta name="theme-color" content="#ff7eb6" />
+  <title>Викуля</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Pacifico&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-grad: linear-gradient(160deg, #ffeaf3 0%, #ffd4e7 55%, #ffc2dd 100%);
+      --panel-bg: rgba(255, 255, 255, 0.86);
+      --panel-border: rgba(255, 255, 255, 0.95);
+      --text-main: #4a1530;
+      --text-muted: #8b3b62;
+      --accent: #ff4794;
+      --accent-dark: #c91d67;
+      --board-light: #fff0f6;
+      --board-dark: #f49ac2;
+      --board-frame: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text-main);
+      touch-action: manipulation;
+    }
+
+    .brand-font {
+      font-family: 'Pacifico', cursive;
+    }
+
+    .glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--panel-border);
+      box-shadow: 0 10px 28px rgba(180, 30, 95, 0.12);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ff74b1 0%, var(--accent) 55%, var(--accent-dark) 100%);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 20px rgba(217, 29, 103, 0.3), inset 0 2px 3px rgba(255, 255, 255, 0.65);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text-main);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 12px rgba(180, 30, 95, 0.08);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.95);
+    }
+
+    .safe-top {
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
+    /* Шахматная доска */
+    #chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: min(92vw, calc(100dvh - 165px), 460px);
+      height: min(92vw, calc(100dvh - 165px), 460px);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 5px solid var(--board-frame);
+      box-shadow:
+        0 18px 40px rgba(36, 12, 28, 0.22),
+        0 2px 8px rgba(0, 0, 0, 0.08);
+      position: relative;
+    }
+
+    .square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: filter 0.12s ease;
+    }
+
+    .square.light {
+      background-color: var(--board-light);
+    }
+
+    .square.dark {
+      background-color: var(--board-dark);
+    }
+
+    .square.last-move::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 225, 92, 0.36);
+      pointer-events: none;
+    }
+
+    .square.selected {
+      box-shadow: inset 0 0 0 3.5px #ff2e85;
+      background-color: rgba(255, 194, 222, 0.72) !important;
+    }
+
+    .square.in-check {
+      background: radial-gradient(circle, rgba(255, 45, 85, 0.85) 0%, rgba(255, 45, 85, 0.25) 75%) !important;
+    }
+
+    .move-dot {
+      width: 30%;
+      height: 30%;
+      border-radius: 9999px;
+      background: rgba(255, 46, 133, 0.48);
+      box-shadow: 0 0 8px rgba(255, 46, 133, 0.35);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .move-capture-ring {
+      position: absolute;
+      inset: 10%;
+      border-radius: 9999px;
+      border: 3.5px solid rgba(255, 46, 133, 0.68);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .piece-wrap {
+      width: 86%;
+      height: 86%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .square.selected .piece-wrap {
+      transform: scale(1.1) translateY(-2px);
+    }
+
+    /* Маленькая кнопка-котик для отмены хода без подписей */
+    .cat-undo-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(30, 20, 30, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+
+    .cat-undo-btn:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+
+    .cat-undo-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       ЭКРАН 1: НАСТРОЙКИ ПЕРЕД КАТКОЙ И СТАТИСТИКА («Викуля»)
+       ===================================================================== -->
+  <section id="setup-screen" class="w-full h-full flex flex-col justify-between max-w-lg mx-auto px-4 safe-top safe-bottom overflow-hidden">
+    <!-- Верхняя шапка -->
+    <div class="flex items-center justify-between gap-2 shrink-0 pt-1">
+      <div class="flex items-center gap-2">
+        <span class="brand-font text-3xl sm:text-4xl text-pink-600 drop-shadow-sm select-none">Викуля</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="openStatsModal()" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5">
+          <span>📊</span>
+          <span id="header-games-count">0 игр</span>
+          <span>•</span>
+          <span id="header-total-time">00:00:00</span>
+        </button>
+        <button onclick="openSafariModal()" class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center text-xs font-black" title="На экран Домой">
+          📲
+        </button>
+      </div>
+    </div>
+
+    <!-- Прокручиваемый блок настроек перед стартом -->
+    <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar py-2.5 flex flex-col gap-3">
+
+      <!-- 1. Сложность бота (5 уровней) -->
+      <div class="glass rounded-3xl p-3.5">
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-2">Уровень бота</div>
+        <div id="difficulty-list" class="grid grid-cols-1 gap-1.5"></div>
+      </div>
+
+      <!-- 2. Стиль фигур (3 максимально разных набора) -->
+      <div class="glass rounded-3xl p-3.5">
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-2">Фигуры</div>
+        <div id="piece-style-list" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- 3. Цвет доски -->
+      <div class="glass rounded-3xl p-3.5">
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-2">Цвет доски</div>
+        <div id="board-theme-list" class="flex items-center justify-between gap-2"></div>
+      </div>
+
+      <!-- 4. Цвет фона -->
+      <div class="glass rounded-3xl p-3.5">
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-2">Цвет фона</div>
+        <div id="bg-theme-list" class="flex items-center justify-between gap-2"></div>
+      </div>
+
+    </div>
+
+    <!-- Кнопка старта катки -->
+    <div class="shrink-0 pt-1 pb-1">
+      <button onclick="startNewGame()" class="btn-primary w-full py-3.5 rounded-3xl font-black text-base tracking-wide">
+        Начать катку
+      </button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ЭКРАН 2: ИГРОВОЙ ЭКРАН (чистый фон без лишних слов)
+       ===================================================================== -->
+  <section id="game-screen" class="hidden w-full h-full flex flex-col items-center justify-between px-3 safe-top safe-bottom overflow-hidden">
+
+    <!-- Верхняя минималистичная панель: меню, таймер партии, смена стиля, кнопка-котик -->
+    <div class="w-full max-w-[460px] flex items-center justify-between gap-2 shrink-0 pt-1">
+      <button onclick="returnToSetup()" class="btn-ghost w-10 h-10 rounded-full flex items-center justify-center text-base font-black" aria-label="Меню">
+        ☰
+      </button>
+
+      <!-- Таймер общей длительности партии (без ограничения времени на ход) -->
+      <div class="glass px-4 py-1.5 rounded-full font-mono text-sm font-black tracking-wider">
+        <span id="game-timer">00:00:00</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Быстрая смена доски, фона и фигур прямо во время партии -->
+        <button onclick="openLiveStyleModal()" class="btn-ghost w-10 h-10 rounded-full flex items-center justify-center text-base" aria-label="Оформление">
+          🎨
+        </button>
+
+        <!-- Маленькая аккуратная кнопка-котик для отмены хода (без подписей) -->
+        <button id="cat-undo-btn" onclick="undoPlayerMove()" class="cat-undo-btn" aria-label="Отменить ход" title="Отменить ход">
+          <svg viewBox="0 0 64 64" class="w-8 h-8" aria-hidden="true">
+            <!-- Ушки тёмно-серого полосатого кота -->
+            <path d="M12 27 L16 9 L29 20 Z" fill="#4b5058" stroke="#2c3036" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M52 27 L48 9 L35 20 Z" fill="#4b5058" stroke="#2c3036" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M15 24 L17.5 13 L26 20 Z" fill="#8e8287"/>
+            <path d="M49 24 L46.5 13 L38 20 Z" fill="#8e8287"/>
+            <!-- Мордочка -->
+            <ellipse cx="32" cy="36" rx="22" ry="18" fill="#555b64" stroke="#2c3036" stroke-width="2"/>
+            <!-- Полоски табби на лбу -->
+            <path d="M32 19 L32 27 M26 20 L27.5 27 M38 20 L36.5 27" stroke="#2a2d33" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Зелёные глазки -->
+            <ellipse cx="23.5" cy="34" rx="5.2" ry="4.4" fill="#a8d672" stroke="#23272c" stroke-width="1.5"/>
+            <ellipse cx="40.5" cy="34" rx="5.2" ry="4.4" fill="#a8d672" stroke="#23272c" stroke-width="1.5"/>
+            <ellipse cx="23.5" cy="34" rx="2.3" ry="3.4" fill="#14171a"/>
+            <ellipse cx="40.5" cy="34" rx="2.3" ry="3.4" fill="#14171a"/>
+            <circle cx="22.3" cy="32.5" r="1.1" fill="#ffffff"/>
+            <circle cx="39.3" cy="32.5" r="1.1" fill="#ffffff"/>
+            <!-- Светлая область у рта и розовый носик -->
+            <ellipse cx="32" cy="42" rx="8" ry="5.5" fill="#9ea3ab"/>
+            <path d="M29.5 38.5 L34.5 38.5 L32 41.5 Z" fill="#d98a9c"/>
+            <path d="M28.5 43.2 Q32 45.8 35.5 43.2" fill="none" stroke="#2b2e33" stroke-width="1.6" stroke-linecap="round"/>
+            <!-- Белые усики -->
+            <path d="M7 35 L17 37 M6 40 L17 40 M8 45 L17 43" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M57 35 L47 37 M58 40 L47 40 M56 45 L47 43" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Доска по центру экрана -->
+    <div class="my-auto flex items-center justify-center">
+      <div id="chess-board" role="grid" aria-label="Шахматная доска"></div>
+    </div>
+
+    <!-- Нижний незаметный отступ для баланса -->
+    <div class="h-1 shrink-0"></div>
+  </section>
+
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО: БЫСТРАЯ СМЕНА ОФОРМЛЕНИЯ НА ЛЕТУ
+       ===================================================================== -->
+  <div id="live-style-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="glass w-full max-w-md rounded-3xl p-4 flex flex-col gap-3 max-h-[82dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <span class="brand-font text-2xl text-pink-600">Викуля</span>
+        <button onclick="closeLiveStyleModal()" class="btn-ghost w-8 h-8 rounded-full font-black text-sm">✕</button>
+      </div>
+
+      <div>
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-1.5">Фигуры</div>
+        <div id="live-piece-style-list" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <div>
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-1.5">Цвет доски</div>
+        <div id="live-board-theme-list" class="flex items-center justify-between gap-2"></div>
+      </div>
+
+      <div>
+        <div class="text-xs font-black uppercase tracking-wider text-pink-700 mb-1.5">Цвет фона</div>
+        <div id="live-bg-theme-list" class="flex items-center justify-between gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО: СТАТИСТИКА
+       ===================================================================== -->
+  <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="glass w-full max-w-sm rounded-3xl p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="brand-font text-2xl text-pink-600">Викуля</span>
+        <button onclick="closeStatsModal()" class="btn-ghost w-8 h-8 rounded-full font-black text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 text-center">
+        <div class="bg-white/75 rounded-2xl p-3">
+          <div id="stat-total-games" class="text-xl font-black text-pink-700">0</div>
+          <div class="text-[11px] font-bold opacity-75">Всего игр</div>
+        </div>
+        <div class="bg-white/75 rounded-2xl p-3">
+          <div id="stat-total-time" class="text-lg font-mono font-black text-pink-700">00:00:00</div>
+          <div class="text-[11px] font-bold opacity-75">Время в игре</div>
+        </div>
+        <div class="bg-white/75 rounded-2xl p-3">
+          <div id="stat-wins" class="text-xl font-black text-emerald-600">0</div>
+          <div class="text-[11px] font-bold opacity-75">Побед</div>
+        </div>
+        <div class="bg-white/75 rounded-2xl p-3">
+          <div id="stat-streak" class="text-xl font-black text-pink-600">0 / 0</div>
+          <div class="text-[11px] font-bold opacity-75">Серия / Рекорд</div>
+        </div>
+        <div class="bg-white/75 rounded-2xl p-3">
+          <div id="stat-draws-losses" class="text-sm font-black">0 / 0</div>
+          <div class="text-[11px] font-bold opacity-75">Ничьи / Поражения</div>
+        </div>
+        <div class="bg-white/75 rounded-2xl p-3">
+          <div id="stat-longest" class="text-sm font-mono font-black">00:00:00</div>
+          <div class="text-[11px] font-bold opacity-75">Самая долгая</div>
+        </div>
+      </div>
+
+      <button onclick="closeStatsModal()" class="btn-primary w-full py-2.5 rounded-2xl font-black text-sm">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО: ПРЕВРАЩЕНИЕ ПЕШКИ
+       ===================================================================== -->
+  <div id="promotion-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="glass w-full max-w-xs rounded-3xl p-4 flex flex-col items-center gap-3">
+      <div id="promotion-choices" class="grid grid-cols-4 gap-2 w-full"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО: РЕЗУЛЬТАТ ПАРТИИ (20 МИЛЫХ ФРАЗ ПОСЛЕ ПОБЕДЫ)
+       ===================================================================== -->
+  <div id="end-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="glass w-full max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-4">
+      <div id="end-badge" class="text-5xl">👑</div>
+      <p id="end-phrase" class="text-lg font-black leading-snug text-pink-950"></p>
+      <div id="end-duration" class="font-mono text-xs font-extrabold px-3 py-1 rounded-full bg-white/80"></div>
+      <div class="flex flex-col gap-2 w-full">
+        <button onclick="startNewGame()" class="btn-primary w-full py-3 rounded-2xl font-black text-sm">
+          Играть ещё
+        </button>
+        <button onclick="returnToSetupFromModal()" class="btn-ghost w-full py-2.5 rounded-2xl font-extrabold text-xs">
+          Настройки
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО: ИНСТРУКЦИЯ ДЛЯ IPHONE SAFARI
+       ===================================================================== -->
+  <div id="safari-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="glass w-full max-w-sm rounded-3xl p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="brand-font text-2xl text-pink-600">Викуля</span>
+        <button onclick="closeSafariModal()" class="btn-ghost w-8 h-8 rounded-full font-black text-sm">✕</button>
+      </div>
+      <div class="text-xs font-bold leading-relaxed flex flex-col gap-2 bg-white/75 p-3.5 rounded-2xl">
+        <div>1. Открой страницу в <b>Safari</b> на iPhone.</div>
+        <div>2. Нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх).</div>
+        <div>3. Выбери <b>«На экран „Домой“»</b> → <b>«Добавить»</b>.</div>
+      </div>
+      <button onclick="closeSafariModal()" class="btn-primary w-full py-2.5 rounded-2xl font-black text-sm">
+        Понятно
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. PWA MANIFEST & APPLE TOUCH ICON
+       ===================================================================== */
+    (function setupPWA() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#ff99c8');
+        grad.addColorStop(0.55, '#ff4794');
+        grad.addColorStop(1, '#c91d67');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(256, 256, 205, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 150px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('♛', 256, 215);
+
+        ctx.font = 'bold 64px sans-serif';
+        ctx.fillText('Викуля', 256, 372);
+
+        const iconUrl = c.toDataURL('image/png');
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'Викуля',
+          short_name: 'Викуля',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#ffd4e7',
+          theme_color: '#ff4794',
+          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (_) {}
+    })();
+
+    /* =====================================================================
+       2. ТЕМЫ, УРОВНИ СЛОЖНОСТИ И 20 МИЛЫХ ФРАЗ ПОСЛЕ ПОБЕДЫ
+       ===================================================================== */
+    const DIFFICULTIES = [
+      { id: 'novice', name: 'Новичок', hint: 'Расслабленный темп, частые промахи' },
+      { id: 'upper_novice', name: 'Средний новичок', hint: 'Бережёт фигуры, но считает неглубоко' },
+      { id: 'medium', name: 'Средний', hint: 'Оценивает фигуры, центр и простые угрозы' },
+      { id: 'above_medium', name: 'Выше среднего', hint: 'Ищет тактику и просчитывает глубже' },
+      { id: 'expert', name: 'Эксперт', hint: 'Глубокий просчёт, позиционная игра и защита короля' }
+    ];
+
+    const PIECE_STYLES = [
+      { id: 'standard', name: 'Стандартные', preview: '♔' },
+      { id: 'pets', name: 'Котики и собачки', preview: '🐱' },
+      { id: 'pickme', name: 'Нежно-розовый пикми', preview: '🎀' }
+    ];
+
+    const BOARD_THEMES = [
+      { id: 'pink', name: 'Пудрово-розовая', light: '#fff2f8', dark: '#f39ac2', frame: '#ffffff' },
+      { id: 'classic', name: 'Классика', light: '#f6ebd9', dark: '#b58863', frame: '#fffaf0' },
+      { id: 'lavender', name: 'Лавандовая', light: '#f5f0ff', dark: '#b8a4e8', frame: '#ffffff' },
+      { id: 'mint', name: 'Мятная', light: '#eefcf7', dark: '#7fd1b9', frame: '#ffffff' },
+      { id: 'forest', name: 'Лесная', light: '#edf6ec', dark: '#6fa876', frame: '#f7fbf7' }
+    ];
+
+    const BG_THEMES = [
+      {
+        id: 'rose_cloud',
+        name: 'Розовый зефир',
+        swatch: 'linear-gradient(135deg, #ffeaf3, #ffc2dd)',
+        grad: 'linear-gradient(160deg, #ffeaf3 0%, #ffd4e7 55%, #ffc2dd 100%)',
+        text: '#4a1530',
+        panel: 'rgba(255, 255, 255, 0.86)',
+        border: 'rgba(255, 255, 255, 0.95)'
+      },
+      {
+        id: 'peach_cream',
+        name: 'Персиковый крем',
+        swatch: 'linear-gradient(135deg, #fff1e6, #ffd6ba)',
+        grad: 'linear-gradient(160deg, #fff3e8 0%, #ffe0c7 55%, #ffcfb0 100%)',
+        text: '#4d2212',
+        panel: 'rgba(255, 255, 255, 0.87)',
+        border: 'rgba(255, 255, 255, 0.96)'
+      },
+      {
+        id: 'lilac_mist',
+        name: 'Сиреневый туман',
+        swatch: 'linear-gradient(135deg, #f4efff, #dcd0ff)',
+        grad: 'linear-gradient(160deg, #f6f2ff 0%, #e6dcff 55%, #d6c5ff 100%)',
+        text: '#2c184d',
+        panel: 'rgba(255, 255, 255, 0.87)',
+        border: 'rgba(255, 255, 255, 0.96)'
+      },
+      {
+        id: 'mint_breeze',
+        name: 'Мятный бриз',
+        swatch: 'linear-gradient(135deg, #ebfbf6, #c2f0e1)',
+        grad: 'linear-gradient(160deg, #effcf8 0%, #d4f5ea 55%, #b8ebd9 100%)',
+        text: '#133b30',
+        panel: 'rgba(255, 255, 255, 0.87)',
+        border: 'rgba(255, 255, 255, 0.96)'
+      },
+      {
+        id: 'velvet_night',
+        name: 'Тёмный бархат',
+        swatch: 'linear-gradient(135deg, #2a1829, #160c17)',
+        grad: 'linear-gradient(160deg, #2d182b 0%, #1d0e1c 55%, #120812 100%)',
+        text: '#ffe6f2',
+        panel: 'rgba(46, 22, 44, 0.84)',
+        border: 'rgba(255, 166, 208, 0.35)'
+      }
+    ];
+
+    const VICTORY_PHRASES = [
+      'Викуля, ты самая умная девочка в мире!',
+      'Викуля, ты просто гений шахмат! Так красиво разложила!',
+      'Умничка Викуля! Каждая комбинация — шедевр!',
+      'Викуля, твоя логика просто поражает! С победой!',
+      'Маленькая королева доски — это Викуля! Браво!',
+      'Викуля, ты снова показала высший класс!',
+      'Какая же ты сообразительная, Викуля! Победа твоя!',
+      'Викуля, ты сияешь даже за шахматной доской!',
+      'Невероятная Викуля! Бот даже не понял, что произошло!',
+      'Викуля, ты умеешь удивлять! Красивейшая победа!',
+      'Самая талантливая шахматистка — это Викуля!',
+      'Викуля, ты сегодня просто в ударе! Так держать!',
+      'С победой, Викуля! Твой ум — настоящее сокровище!',
+      'Викуля, ты играешь так тонко и красиво!',
+      'Восхитительная победа, Викуля! Ты супер!',
+      'Викуля, ты легко раскусила все ходы! Умница!',
+      'Ещё одна победа в копилку Викули — ты лучшая!',
+      'Викуля, ты невероятно крутая! С заслуженной победой!',
+      'Как же здорово у тебя получается, Викуля!',
+      'Викуля, ты покоряешь любую сложность! Гордимся тобой!'
+    ];
+
+    /* =====================================================================
+       3. СОХРАНЕНИЕ НАСТРОЕК И СТАТИСТИКИ В LOCALSTORAGE
+       ===================================================================== */
+    const STORAGE_KEYS = {
+      settings: 'vikulya_chess_settings_v1',
+      stats: 'vikulya_chess_stats_v1',
+      lastPhrase: 'vikulya_chess_last_phrase_v1'
+    };
+
+    const DEFAULT_SETTINGS = {
+      difficulty: 'novice',
+      pieceStyle: 'pets',
+      boardTheme: 'pink',
+      bgTheme: 'rose_cloud'
+    };
+
+    const DEFAULT_STATS = {
+      totalGames: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      totalPlaySeconds: 0,
+      longestGameSeconds: 0
+    };
+
+    let settings = loadSettings();
+    let stats = loadStats();
+
+    function loadSettings() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}');
+        return { ...DEFAULT_SETTINGS, ...raw };
+      } catch (_) {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+      } catch (_) {}
+    }
+
+    function loadStats() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.stats) || '{}');
+        return { ...DEFAULT_STATS, ...raw };
+      } catch (_) {
+        return { ...DEFAULT_STATS };
+      }
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.stats, JSON.stringify(stats));
+      } catch (_) {}
+      refreshHeaderStats();
+    }
+
+    function formatDuration(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+    }
+
+    function refreshHeaderStats() {
+      const gamesEl = document.getElementById('header-games-count');
+      const timeEl = document.getElementById('header-total-time');
+      if (gamesEl) gamesEl.textContent = `${stats.totalGames} игр`;
+      if (timeEl) timeEl.textContent = formatDuration(stats.totalPlaySeconds);
+    }
+
+    function applyVisualThemes() {
+      const board = BOARD_THEMES.find(b => b.id === settings.boardTheme) || BOARD_THEMES[0];
+      const bg = BG_THEMES.find(g => g.id === settings.bgTheme) || BG_THEMES[0];
+
+      document.documentElement.style.setProperty('--board-light', board.light);
+      document.documentElement.style.setProperty('--board-dark', board.dark);
+      document.documentElement.style.setProperty('--board-frame', board.frame);
+
+      document.documentElement.style.setProperty('--bg-grad', bg.grad);
+      document.documentElement.style.setProperty('--text-main', bg.text);
+      document.documentElement.style.setProperty('--panel-bg', bg.panel);
+      document.documentElement.style.setProperty('--panel-border', bg.border);
+    }
+
+    /* =====================================================================
+       4. ОТРИСОВКА 3 МАКСИМАЛЬНО РАЗНЫХ СТИЛЕЙ ФИГУР
+       ===================================================================== */
+    function renderPieceSVG(piece, styleId) {
+      if (!piece) return '';
+      const isWhite = piece.color === 'w';
+      const type = piece.type; // p, r, n, b, q, k
+
+      if (styleId === 'pets') {
+        // Стиль 2: «Котики и собачки» — милые зверята по ролям
+        // Пешки/ладьи/ферзь/король — котики, кони/слоны — собачки (или узнаваемые силуэты с коронами/деталями)
+        const isDog = type === 'n' || type === 'b';
+        const fur = isWhite ? '#fff8f2' : '#585263';
+        const earInner = isWhite ? '#ff9ec4' : '#c97a9b';
+        const outline = isWhite ? '#523446' : '#231d2b';
+        const roleMark =
+          type === 'k' ? '<path d="M24 10 L27 5 L32 9 L37 5 L40 10 Z" fill="#ffd166" stroke="#8a5a00" stroke-width="1.5"/>' :
+          type === 'q' ? '<circle cx="32" cy="8" r="4" fill="#ff5ca8" stroke="#8a194d" stroke-width="1.4"/>' :
+          type === 'r' ? '<rect x="25" y="7" width="14" height="4" rx="1.5" fill="#90e0ef" stroke="#1d4e66" stroke-width="1.3"/>' :
+          type === 'p' ? '<circle cx="44" cy="44" r="4" fill="#ff85b8"/>' : '';
+
+        if (isDog) {
+          return `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-sm">
+            <!-- Висячие ушки собачки -->
+            <ellipse cx="16" cy="33" rx="6.5" ry="13" transform="rotate(14 16 33)" fill="${fur}" stroke="${outline}" stroke-width="2.2"/>
+            <ellipse cx="48" cy="33" rx="6.5" ry="13" transform="rotate(-14 48 33)" fill="${fur}" stroke="${outline}" stroke-width="2.2"/>
+            <!-- Голова -->
+            <ellipse cx="32" cy="34" rx="17" ry="15" fill="${fur}" stroke="${outline}" stroke-width="2.2"/>
+            <!-- Глазки и носик -->
+            <circle cx="26" cy="32" r="2.5" fill="${outline}"/>
+            <circle cx="38" cy="32" r="2.5" fill="${outline}"/>
+            <ellipse cx="32" cy="38" rx="3.4" ry="2.4" fill="#ff6b9d"/>
+            <path d="M28.5 41.5 Q32 44.5 35.5 41.5" fill="none" stroke="${outline}" stroke-width="1.8" stroke-linecap="round"/>
+            ${roleMark}
+          </svg>`;
+        }
+
+        return `
+        <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-sm">
+          <!-- Ушки котика -->
+          <path d="M16 26 L19 11 L29 21 Z" fill="${fur}" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M48 26 L45 11 L35 21 Z" fill="${fur}" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M18.5 23 L20.2 14.5 L26.5 20.5 Z" fill="${earInner}"/>
+          <path d="M45.5 23 L43.8 14.5 L37.5 20.5 Z" fill="${earInner}"/>
+          <!-- Голова -->
+          <ellipse cx="32" cy="35" rx="17.5" ry="15" fill="${fur}" stroke="${outline}" stroke-width="2.2"/>
+          <!-- Глазки, носик и усики -->
+          <circle cx="25.5" cy="33" r="2.6" fill="${outline}"/>
+          <circle cx="38.5" cy="33" r="2.6" fill="${outline}"/>
+          <polygon points="29.5,38 34.5,38 32,40.8" fill="#ff6b9d"/>
+          <path d="M12 35 L20 36.5 M12 40 L20 39.5 M52 35 L44 36.5 M52 40 L44 39.5" stroke="${outline}" stroke-width="1.5" stroke-linecap="round"/>
+          ${roleMark}
+        </svg>`;
+      }
+
+      if (styleId === 'pickme') {
+        // Стиль 3: «Нежно-розовый пикми» — кремово-розовые фигуры с бантиком/сердечком
+        const bodyFill = isWhite ? '#fff5fa' : '#ff7ab8';
+        const strokeCol = isWhite ? '#d63384' : '#7a1244';
+        const heartCol = isWhite ? '#ff3b8d' : '#ffe8f3';
+
+        return `
+        <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-sm">
+          <!-- Бантик сверху -->
+          <path d="M32 13 L23 8 L25 16 Z" fill="#ff4794" stroke="${strokeCol}" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M32 13 L41 8 L39 16 Z" fill="#ff4794" stroke="${strokeCol}" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="32" cy="13" r="2.6" fill="#ffc2de" stroke="${strokeCol}" stroke-width="1.4"/>
+          <!-- Пышный силуэт фигуры -->
+          <path d="M18 52 C19 40 24 34 26 24 L38 24 C40 34 45 40 46 52 Z" fill="${bodyFill}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="15" y="51" width="34" height="5" rx="2.5" fill="${bodyFill}" stroke="${strokeCol}" stroke-width="2"/>
+          <!-- Сердечко в центре -->
+          <path d="M32 43 C27 39 24 36 27 33 C29 31.5 31.3 33 32 34.5 C32.7 33 35 31.5 37 33 C40 36 37 39 32 43 Z" fill="${heartCol}"/>
+          ${type === 'k' ? '<circle cx="32" cy="20" r="3" fill="#ffd166" stroke="#8a5a00" stroke-width="1.3"/>' : ''}
+          ${type === 'q' ? '<path d="M25 22 L32 16 L39 22 Z" fill="#ff85c0" stroke="' + strokeCol + '" stroke-width="1.4"/>' : ''}
+        </svg>`;
+      }
+
+      // Стиль 1: «Стандартные» — чёткая классика с тенями
+      const fillMain = isWhite ? '#ffffff' : '#3b3244';
+      const strokeMain = isWhite ? '#2d2438' : '#140f1a';
+      const highlight = isWhite ? '#f3e8ff' : '#5b4e69';
+
+      const shapes = {
+        p: `
+          <circle cx="32" cy="22" r="7.5" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2"/>
+          <path d="M22 49 C23 39 27 33 32 31 C37 33 41 39 42 49 Z" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="17" y="49" width="30" height="5.5" rx="2.5" fill="${highlight}" stroke="${strokeMain}" stroke-width="2.2"/>
+        `,
+        r: `
+          <path d="M20 15 H25 V20 H29.5 V15 H34.5 V20 H39 V15 H44 V24 L40 27 V49 H24 V27 L20 24 Z" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="17" y="49" width="30" height="5.5" rx="2.5" fill="${highlight}" stroke="${strokeMain}" stroke-width="2.2"/>
+        `,
+        n: `
+          <path d="M21 49 C21 37 24 27 31 20 L28 14 L36 16 C43 19 46 26 43 34 L39 38 L42 49 Z" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="35" cy="22" r="1.8" fill="${strokeMain}"/>
+          <rect x="17" y="49" width="30" height="5.5" rx="2.5" fill="${highlight}" stroke="${strokeMain}" stroke-width="2.2"/>
+        `,
+        b: `
+          <path d="M32 11 C25 18 22 25 25 33 C27 38 24 44 22 49 H42 C40 44 37 38 39 33 C42 25 39 18 32 11 Z" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M29 24 L35 30 M35 24 L29 30" stroke="${strokeMain}" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="17" y="49" width="30" height="5.5" rx="2.5" fill="${highlight}" stroke="${strokeMain}" stroke-width="2.2"/>
+        `,
+        q: `
+          <path d="M18 21 L24 31 L32 16 L40 31 L46 21 L42 49 H22 Z" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="18" cy="18" r="2.2" fill="${fillMain}" stroke="${strokeMain}" stroke-width="1.6"/>
+          <circle cx="32" cy="13" r="2.5" fill="${fillMain}" stroke="${strokeMain}" stroke-width="1.6"/>
+          <circle cx="46" cy="18" r="2.2" fill="${fillMain}" stroke="${strokeMain}" stroke-width="1.6"/>
+          <rect x="17" y="49" width="30" height="5.5" rx="2.5" fill="${highlight}" stroke="${strokeMain}" stroke-width="2.2"/>
+        `,
+        k: `
+          <path d="M32 9 V18 M28 13 H36" stroke="${strokeMain}" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M21 49 C20 37 21 25 32 22 C43 25 44 37 43 49 Z" fill="${fillMain}" stroke="${strokeMain}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="17" y="49" width="30" height="5.5" rx="2.5" fill="${highlight}" stroke="${strokeMain}" stroke-width="2.2"/>
+        `
+      };
+
+      return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-sm">${shapes[type] || ''}</svg>`;
+    }
+
+    /* =====================================================================
+       5. ПОЛНОЦЕННЫЙ ШАХМАТНЫЙ ДВИЖОК (РОКИРОВКА, EN PASSANT, ПРОМОУШН, МАТ, ПАТ)
+       ===================================================================== */
+    const PIECE_VALUES = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 20000 };
+
+    // Позиционные таблицы для белых (для чёрных инвертируются по строке)
+    const PST_PAWN = [
+      [0,  0,  0,  0,  0,  0,  0,  0],
+      [50, 50, 50, 50, 50, 50, 50, 50],
+      [10, 10, 20, 30, 30, 20, 10, 10],
+      [5,  5, 10, 27, 27, 10,  5,  5],
+      [0,  0,  0, 22, 22,  0,  0,  0],
+      [5, -5,-10,  0,  0,-10, -5,  5],
+      [5, 10, 10,-20,-20, 10, 10,  5],
+      [0,  0,  0,  0,  0,  0,  0,  0]
+    ];
+
+    const PST_KNIGHT = [
+      [-50,-40,-30,-30,-30,-30,-40,-50],
+      [-40,-20,  0,  0,  0,  0,-20,-40],
+      [-30,  0, 10, 15, 15, 10,  0,-30],
+      [-30,  5, 15, 20, 20, 15,  5,-30],
+      [-30,  0, 15, 20, 20, 15,  0,-30],
+      [-30,  5, 10, 15, 15, 10,  5,-30],
+      [-40,-20,  0,  5,  5,  0,-20,-40],
+      [-50,-40,-30,-30,-30,-30,-40,-50]
+    ];
+
+    const PST_BISHOP = [
+      [-20,-10,-10,-10,-10,-10,-10,-20],
+      [-10,  0,  0,  0,  0,  0,  0,-10],
+      [-10,  0,  5, 10, 10,  5,  0,-10],
+      [-10,  5,  5, 10, 10,  5,  5,-10],
+      [-10,  0, 10, 10, 10, 10,  0,-10],
+      [-10, 10, 10, 10, 10, 10, 10,-10],
+      [-10,  5,  0,  0,  0,  0,  5,-10],
+      [-20,-10,-10,-10,-10,-10,-10,-20]
+    ];
+
+    const PST_ROOK = [
+      [0,  0,  0,  0,  0,  0,  0,  0],
+      [5, 10, 10, 10, 10, 10, 10,  5],
+      [-5,  0,  0,  0,  0,  0,  0, -5],
+      [-5,  0,  0,  0,  0,  0,  0, -5],
+      [-5,  0,  0,  0,  0,  0,  0, -5],
+      [-5,  0,  0,  0,  0,  0,  0, -5],
+      [-5,  0,  0,  0,  0,  0,  0, -5],
+      [0,  0,  0,  5,  5,  0,  0,  0]
+    ];
+
+    const PST_QUEEN = [
+      [-20,-10,-10, -5, -5,-10,-10,-20],
+      [-10,  0,  0,  0,  0,  0,  0,-10],
+      [-10,  0,  5,  5,  5,  5,  0,-10],
+      [-5,   0,  5,  5,  5,  5,  0, -5],
+      [0,    0,  5,  5,  5,  5,  0, -5],
+      [-10,  5,  5,  5,  5,  5,  0,-10],
+      [-10,  0,  5,  0,  0,  0,  0,-10],
+      [-20,-10,-10, -5, -5,-10,-10,-20]
+    ];
+
+    const PST_KING = [
+      [-30,-40,-40,-50,-50,-40,-40,-30],
+      [-30,-40,-40,-50,-50,-40,-40,-30],
+      [-30,-40,-40,-50,-50,-40,-40,-30],
+      [-30,-40,-40,-50,-50,-40,-40,-30],
+      [-20,-30,-30,-40,-40,-30,-30,-20],
+      [-10,-20,-20,-20,-20,-20,-20,-10],
+      [20, 20,  0,  0,  0,  0, 20, 20],
+      [20, 30, 10,  0,  0, 10, 30, 20]
+    ];
+
+    function createInitialBoard() {
+      const backRank = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let c = 0; c < 8; c++) {
+        board[0][c] = { color: 'b', type: backRank[c] };
+        board[1][c] = { color: 'b', type: 'p' };
+        board[6][c] = { color: 'w', type: 'p' };
+        board[7][c] = { color: 'w', type: 'r' };
+        board[7][c] = { color: 'w', type: backRank[c] };
+      }
+      return board;
+    }
+
+    function cloneState(st) {
+      return {
+        board: st.board.map(row => row.map(cell => (cell ? { ...cell } : null))),
+        turn: st.turn,
+        castling: { ...st.castling },
+        enPassant: st.enPassant ? { ...st.enPassant } : null,
+        halfMoveClock: st.halfMoveClock,
+        lastMove: st.lastMove ? {
+          from: { ...st.lastMove.from },
+          to: { ...st.lastMove.to }
+        } : null
+      };
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function findKing(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === color && p.type === 'k') {
+            return { r, c };
+          }
+        }
+      }
+      return null;
+    }
+
+    function isSquareAttacked(board, targetR, targetC, attackerColor) {
+      // Атаки пешек
+      const pawnDir = attackerColor === 'w' ? -1 : 1;
+      // Пешка атакует targetR с ряда targetR - pawnDir
+      const pRow = targetR - pawnDir;
+      if (inBounds(pRow, targetC - 1)) {
+        const p = board[pRow][targetC - 1];
+        if (p && p.color === attackerColor && p.type === 'p') return true;
+      }
+      if (inBounds(pRow, targetC + 1)) {
+        const p = board[pRow][targetC + 1];
+        if (p && p.color === attackerColor && p.type === 'p') return true;
+      }
+
+      // Атаки коня
+      const knightJumps = [
+        [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+        [1, -2], [1, 2], [2, -1], [2, 1]
+      ];
+      for (const [dr, dc] of knightJumps) {
+        const nr = targetR + dr;
+        const nc = targetC + dc;
+        if (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p && p.color === attackerColor && p.type === 'n') return true;
+        }
+      }
+
+      // Атаки короля
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = targetR + dr;
+          const nc = targetC + dc;
+          if (inBounds(nr, nc)) {
+            const p = board[nr][nc];
+            if (p && p.color === attackerColor && p.type === 'k') return true;
+          }
+        }
+      }
+
+      // Линейные атаки (ладья / ферзь)
+      const ortho = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of ortho) {
+        let nr = targetR + dr;
+        let nc = targetC + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === attackerColor && (p.type === 'r' || p.type === 'q')) return true;
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+
+      // Диагональные атаки (слон / ферзь)
+      const diag = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+      for (const [dr, dc] of diag) {
+        let nr = targetR + dr;
+        let nc = targetC + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === attackerColor && (p.type === 'b' || p.type === 'q')) return true;
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+
+      return false;
+    }
+
+    function isInCheck(board, color) {
+      const kPos = findKing(board, color);
+      if (!kPos) return false;
+      const enemy = color === 'w' ? 'b' : 'w';
+      return isSquareAttacked(board, kPos.r, kPos.c, enemy);
+    }
+
+    function generatePseudoMoves(st, color) {
+      const moves = [];
+      const board = st.board;
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p || p.color !== color) continue;
+
+          if (p.type === 'p') {
+            const dir = color === 'w' ? -1 : 1;
+            const startRow = color === 'w' ? 6 : 1;
+            const promoRow = color === 'w' ? 0 : 7;
+
+            // Ход вперёд на 1 клетку
+            const nr1 = r + dir;
+            if (inBounds(nr1, c) && !board[nr1][c]) {
+              if (nr1 === promoRow) {
+                ['q', 'r', 'b', 'n'].forEach(promo => {
+                  moves.push({ from: { r, c }, to: { r: nr1, c }, promotion: promo });
+                });
+              } else {
+                moves.push({ from: { r, c }, to: { r: nr1, c } });
+              }
+
+              // Двойной ход с начальной позиции
+              const nr2 = r + dir * 2;
+              if (r === startRow && inBounds(nr2, c) && !board[nr2][c]) {
+                moves.push({
+                  from: { r, c },
+                  to: { r: nr2, c },
+                  doublePawn: { r: nr1, c }
+                });
+              }
+            }
+
+            // Взятия по диагонали (включая en passant)
+            for (const dc of [-1, 1]) {
+              const nc = c + dc;
+              if (!inBounds(nr1, nc)) continue;
+              const target = board[nr1][nc];
+              if (target && target.color !== color) {
+                if (nr1 === promoRow) {
+                  ['q', 'r', 'b', 'n'].forEach(promo => {
+                    moves.push({ from: { r, c }, to: { r: nr1, c: nc }, promotion: promo });
+                  });
+                } else {
+                  moves.push({ from: { r, c }, to: { r: nr1, c: nc } });
+                }
+              } else if (
+                st.enPassant &&
+                st.enPassant.r === nr1 &&
+                st.enPassant.c === nc
+              ) {
+                moves.push({
+                  from: { r, c },
+                  to: { r: nr1, c: nc },
+                  enPassantCapture: { r, c: nc }
+                });
+              }
+            }
+          } else if (p.type === 'n') {
+            const jumps = [
+              [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+              [1, -2], [1, 2], [2, -1], [2, 1]
+            ];
+            for (const [dr, dc] of jumps) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (!inBounds(nr, nc)) continue;
+              const t = board[nr][nc];
+              if (!t || t.color !== color) {
+                moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+              }
+            }
+          } else if (p.type === 'b' || p.type === 'r' || p.type === 'q') {
+            const dirs = [];
+            if (p.type === 'b' || p.type === 'q') dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+            if (p.type === 'r' || p.type === 'q') dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr;
+              let nc = c + dc;
+              while (inBounds(nr, nc)) {
+                const t = board[nr][nc];
+                if (!t) {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+                } else {
+                  if (t.color !== color) {
+                    moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+                  }
+                  break;
+                }
+                nr += dr;
+                nc += dc;
+              }
+            }
+          } else if (p.type === 'k') {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (!dr && !dc) continue;
+                const nr = r + dr;
+                const nc = c + dc;
+                if (!inBounds(nr, nc)) continue;
+                const t = board[nr][nc];
+                if (!t || t.color !== color) {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+                }
+              }
+            }
+
+            // Рокировка
+            const enemy = color === 'w' ? 'b' : 'w';
+            const homeRow = color === 'w' ? 7 : 0;
+            if (r === homeRow && c === 4 && !isSquareAttacked(board, homeRow, 4, enemy)) {
+              const kSide = color === 'w' ? st.castling.wK : st.castling.bK;
+              if (
+                kSide &&
+                !board[homeRow][5] &&
+                !board[homeRow][6] &&
+                board[homeRow][7]?.type === 'r' &&
+                board[homeRow][7]?.color === color &&
+                !isSquareAttacked(board, homeRow, 5, enemy) &&
+                !isSquareAttacked(board, homeRow, 6, enemy)
+              ) {
+                moves.push({
+                  from: { r: homeRow, c: 4 },
+                  to: { r: homeRow, c: 6 },
+                  castle: 'king'
+                });
+              }
+
+              const qSide = color === 'w' ? st.castling.wQ : st.castling.bQ;
+              if (
+                qSide &&
+                !board[homeRow][3] &&
+                !board[homeRow][2] &&
+                !board[homeRow][1] &&
+                board[homeRow][0]?.type === 'r' &&
+                board[homeRow][0]?.color === color &&
+                !isSquareAttacked(board, homeRow, 3, enemy) &&
+                !isSquareAttacked(board, homeRow, 2, enemy)
+              ) {
+                moves.push({
+                  from: { r: homeRow, c: 4 },
+                  to: { r: homeRow, c: 2 },
+                  castle: 'queen'
+                });
+              }
+            }
+          }
+        }
+      }
+      return moves;
+    }
+
+    function applyMoveToState(prevState, move) {
+      const next = cloneState(prevState);
+      const board = next.board;
+      const piece = board[move.from.r][move.from.c];
+      const target = board[move.to.r][move.to.c];
+
+      board[move.to.r][move.to.c] = { ...piece };
+      board[move.from.r][move.from.c] = null;
+
+      if (move.enPassantCapture) {
+        board[move.enPassantCapture.r][move.enPassantCapture.c] = null;
+      }
+
+      if (move.castle) {
+        const homeRow = move.from.r;
+        if (move.castle === 'king') {
+          board[homeRow][5] = board[homeRow][7];
+          board[homeRow][7] = null;
+        } else if (move.castle === 'queen') {
+          board[homeRow][3] = board[homeRow][0];
+          board[homeRow][0] = null;
+        }
+      }
+
+      if (move.promotion) {
+        board[move.to.r][move.to.c].type = move.promotion;
+      }
+
+      // Обновление прав на рокировку
+      if (piece.type === 'k') {
+        if (piece.color === 'w') {
+          next.castling.wK = false;
+          next.castling.wQ = false;
+        } else {
+          next.castling.bK = false;
+          next.castling.bQ = false;
+        }
+      }
+      if (piece.type === 'r') {
+        if (move.from.r === 7 && move.from.c === 0) next.castling.wQ = false;
+        if (move.from.r === 7 && move.from.c === 7) next.castling.wK = false;
+        if (move.from.r === 0 && move.from.c === 0) next.castling.bQ = false;
+        if (move.from.r === 0 && move.from.c === 7) next.castling.bK = false;
+      }
+      if (move.to.r === 7 && move.to.c === 0) next.castling.wQ = false;
+      if (move.to.r === 7 && move.to.c === 7) next.castling.wK = false;
+      if (move.to.r === 0 && move.to.c === 0) next.castling.bQ = false;
+      if (move.to.r === 0 && move.to.c === 7) next.castling.bK = false;
+
+      next.enPassant = move.doublePawn ? { ...move.doublePawn } : null;
+      next.halfMoveClock = (piece.type === 'p' || target || move.enPassantCapture)
+        ? 0
+        : prevState.halfMoveClock + 1;
+
+      next.lastMove = {
+        from: { ...move.from },
+        to: { ...move.to }
+      };
+      next.turn = prevState.turn === 'w' ? 'b' : 'w';
+      return next;
+    }
+
+    function getLegalMoves(st, color = st.turn) {
+      const pseudo = generatePseudoMoves(st, color);
+      const legal = [];
+      for (const m of pseudo) {
+        const candidate = applyMoveToState(st, m);
+        if (!isInCheck(candidate.board, color)) {
+          legal.push(m);
+        }
+      }
+      return legal;
+    }
+
+    /* =====================================================================
+       6. ИНТЕЛЛЕКТ БОТА (5 УРОВНЕЙ С РЕАЛЬНОЙ РАЗНИЦЕЙ В СИЛЕ)
+       ===================================================================== */
+    function getPositionalBonus(type, color, r, c) {
+      const tableRow = color === 'w' ? r : 7 - r;
+      if (type === 'p') return PST_PAWN[tableRow][c];
+      if (type === 'n') return PST_KNIGHT[tableRow][c];
+      if (type === 'b') return PST_BISHOP[tableRow][c];
+      if (type === 'r') return PST_ROOK[tableRow][c];
+      if (type === 'q') return PST_QUEEN[tableRow][c];
+      if (type === 'k') return PST_KING[tableRow][c];
+      return 0;
+    }
+
+    // Оценка позиции с точки зрения чёрных (положительное число — лучше для чёрных)
+    function evaluateBoardForBlack(st) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = st.board[r][c];
+          if (!p) continue;
+          const val = PIECE_VALUES[p.type] + getPositionalBonus(p.type, p.color, r, c);
+          if (p.color === 'b') score += val;
+          else score -= val;
+        }
+      }
+      return score;
+    }
+
+    function minimax(st, depth, alpha, beta, maximizingBlack) {
+      const colorToMove = maximizingBlack ? 'b' : 'w';
+      const moves = getLegalMoves(st, colorToMove);
+
+      if (moves.length === 0) {
+        if (isInCheck(st.board, colorToMove)) {
+          return maximizingBlack ? -99999 - depth * 100 : 99999 + depth * 100;
+        }
+        return 0; // пат
+      }
+
+      if (depth === 0) {
+        return evaluateBoardForBlack(st);
+      }
+
+      // Сортировка ходов для лучшего отсечения альфа-бета
+      moves.sort((a, b) => {
+        const capA = st.board[a.to.r][a.to.c] ? PIECE_VALUES[st.board[a.to.r][a.to.c].type] : 0;
+        const capB = st.board[b.to.r][b.to.c] ? PIECE_VALUES[st.board[b.to.r][b.to.c].type] : 0;
+        return capB - capA;
+      });
+
+      if (maximizingBlack) {
+        let maxEval = -Infinity;
+        for (const m of moves) {
+          const nextSt = applyMoveToState(st, m);
+          const ev = minimax(nextSt, depth - 1, alpha, beta, false);
+          if (ev > maxEval) maxEval = ev;
+          if (ev > alpha) alpha = ev;
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (const m of moves) {
+          const nextSt = applyMoveToState(st, m);
+          const ev = minimax(nextSt, depth - 1, alpha, beta, true);
+          if (ev < minEval) minEval = ev;
+          if (ev < beta) beta = ev;
+          if (beta <= alpha) break;
+        }
+        return minEval;
+      }
+    }
+
+    function chooseBotMove(st, difficultyId) {
+      const moves = getLegalMoves(st, 'b');
+      if (moves.length === 0) return null;
+
+      // 1. Новичок: часто делает случайный или неточный ход, почти не считает
+      if (difficultyId === 'novice') {
+        if (Math.random() < 0.72) {
+          return moves[Math.floor(Math.random() * moves.length)];
+        }
+        const scored = moves.map(m => {
+          const nextSt = applyMoveToState(st, m);
+          return { m, s: evaluateBoardForBlack(nextSt) + (Math.random() * 140 - 70) };
+        }).sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      // 2. Средний новичок: глубина 1 с заметным шумом (ошибается, но видит простые взятия)
+      if (difficultyId === 'upper_novice') {
+        const scored = moves.map(m => {
+          const nextSt = applyMoveToState(st, m);
+          const ev = minimax(nextSt, 0, -Infinity, Infinity, false);
+          return { m, s: ev + (Math.random() * 110 - 55) };
+        }).sort((a, b) => b.s - a.s);
+        const pool = scored.slice(0, Math.min(3, scored.length));
+        return pool[Math.floor(Math.random() * pool.length)].m;
+      }
+
+      // 3. Средний: глубина 2, небольшой разброс среди лучших ходов
+      if (difficultyId === 'medium') {
+        const scored = moves.map(m => {
+          const nextSt = applyMoveToState(st, m);
+          const ev = minimax(nextSt, 1, -Infinity, Infinity, false);
+          return { m, s: ev + (Math.random() * 28 - 14) };
+        }).sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      // 4. Выше среднего: глубина 3 с альфа-бета отсечением
+      if (difficultyId === 'above_medium') {
+        let bestMove = moves[0];
+        let bestScore = -Infinity;
+        for (const m of moves) {
+          const nextSt = applyMoveToState(st, m);
+          const ev = minimax(nextSt, 2, -Infinity, Infinity, false) + (Math.random() * 8 - 4);
+          if (ev > bestScore) {
+            bestScore = ev;
+            bestMove = m;
+          }
+        }
+        return bestMove;
+      }
+
+      // 5. Эксперт: глубина 4 с альфа-бета отсечением и точной оценкой
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+      for (const m of moves) {
+        const nextSt = applyMoveToState(st, m);
+        const ev = minimax(nextSt, 3, -Infinity, Infinity, false);
+        if (ev > bestScore) {
+          bestScore = ev;
+          bestMove = m;
+        }
+      }
+      return bestMove;
+    }
+
+    /* =====================================================================
+       7. СОСТОЯНИЕ ПАРТИИ, ТАЙМЕР И ОТМЕНА ХОДА
+       ===================================================================== */
+    let currentState = null;
+    // Стек снимков состояния перед ходом игрока (позволяет отменить ход игрока + ответ бота)
+    let undoStack = [];
+    let selectedSquare = null;
+    let legalMovesForSelected = [];
+    let pendingPromotion = null;
+    let gameOver = false;
+    let botThinking = false;
+    let gameRecorded = false;
+    let gameSeconds = 0;
+    let timerInterval = null;
+
+    function updateTimerDisplay() {
+      const el = document.getElementById('game-timer');
+      if (el) el.textContent = formatDuration(gameSeconds);
+    }
+
+    function startPartyTimer() {
+      stopPartyTimer();
+      timerInterval = setInterval(() => {
+        if (!gameOver) {
+          gameSeconds += 1;
+          stats.totalPlaySeconds += 1;
+          updateTimerDisplay();
+          refreshHeaderStats();
+        }
+      }, 1000);
+    }
+
+    function stopPartyTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateUndoButtonState() {
+      const btn = document.getElementById('cat-undo-btn');
+      if (!btn) return;
+      btn.disabled = botThinking || gameOver || undoStack.length === 0;
+    }
+
+    function startNewGame() {
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('promotion-modal').classList.add('hidden');
+
+      currentState = {
+        board: createInitialBoard(),
+        turn: 'w',
+        castling: { wK: true, wQ: true, bK: true, bQ: true },
+        enPassant: null,
+        halfMoveClock: 0,
+        lastMove: null
+      };
+      undoStack = [];
+      selectedSquare = null;
+      legalMovesForSelected = [];
+      pendingPromotion = null;
+      gameOver = false;
+      botThinking = false;
+      gameRecorded = false;
+      gameSeconds = 0;
+
+      applyVisualThemes();
+      updateTimerDisplay();
+      updateUndoButtonState();
+
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+
+      renderBoard();
+      startPartyTimer();
+    }
+
+    function returnToSetup() {
+      stopPartyTimer();
+      saveStats();
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+      renderSetupOptions();
+    }
+
+    function returnToSetupFromModal() {
+      document.getElementById('end-modal').classList.add('hidden');
+      returnToSetup();
+    }
+
+    function undoPlayerMove() {
+      if (botThinking || gameOver || undoStack.length === 0) return;
+      const previousSnapshot = undoStack.pop();
+      currentState = cloneState(previousSnapshot);
+      selectedSquare = null;
+      legalMovesForSelected = [];
+      pendingPromotion = null;
+      updateUndoButtonState();
+      renderBoard();
+    }
+
+    function pickVictoryPhrase() {
+      let lastPhrase = '';
+      try {
+        lastPhrase = localStorage.getItem(STORAGE_KEYS.lastPhrase) || '';
+      } catch (_) {}
+
+      const candidates = VICTORY_PHRASES.filter(p => p !== lastPhrase);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || VICTORY_PHRASES[0];
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.lastPhrase, chosen);
+      } catch (_) {}
+
+      return chosen;
+    }
+
+    function checkGameEnd() {
+      if (gameOver || !currentState) return false;
+      const moves = getLegalMoves(currentState, currentState.turn);
+
+      if (moves.length === 0) {
+        gameOver = true;
+        stopPartyTimer();
+        updateUndoButtonState();
+
+        if (!gameRecorded) {
+          gameRecorded = true;
+          stats.totalGames += 1;
+          if (gameSeconds > stats.longestGameSeconds) {
+            stats.longestGameSeconds = gameSeconds;
+          }
+
+          if (isInCheck(currentState.board, currentState.turn)) {
+            if (currentState.turn === 'b') {
+              // Мат чёрным — победа Викули!
+              stats.wins += 1;
+              stats.currentStreak += 1;
+              if (stats.currentStreak > stats.bestStreak) {
+                stats.bestStreak = stats.currentStreak;
+              }
+              saveStats();
+              showEndModal('win', pickVictoryPhrase());
+            } else {
+              // Мат белым
+              stats.losses += 1;
+              stats.currentStreak = 0;
+              saveStats();
+              showEndModal('loss', 'Бот поставил мат — следующая катка точно будет за тобой!');
+            }
+          } else {
+            // Пат
+            stats.draws += 1;
+            stats.currentStreak = 0;
+            saveStats();
+            showEndModal('draw', 'Ничья (пат) — отличная долгая партия!');
+          }
+        }
+        return true;
+      }
+
+      if (currentState.halfMoveClock >= 100) {
+        gameOver = true;
+        stopPartyTimer();
+        updateUndoButtonState();
+        if (!gameRecorded) {
+          gameRecorded = true;
+          stats.totalGames += 1;
+          stats.draws += 1;
+          stats.currentStreak = 0;
+          if (gameSeconds > stats.longestGameSeconds) {
+            stats.longestGameSeconds = gameSeconds;
+          }
+          saveStats();
+        }
+        showEndModal('draw', 'Ничья по правилу 50 ходов — красиво держалась!');
+        return true;
+      }
+
+      return false;
+    }
+
+    function showEndModal(outcome, phrase) {
+      const badge = document.getElementById('end-badge');
+      const phraseEl = document.getElementById('end-phrase');
+      const durEl = document.getElementById('end-duration');
+
+      badge.textContent = outcome === 'win' ? '👑' : outcome === 'draw' ? '🤝' : '🌸';
+      phraseEl.textContent = phrase;
+      durEl.textContent = formatDuration(gameSeconds);
+
+      document.getElementById('end-modal').classList.remove('hidden');
+    }
+
+    function commitPlayerMove(move) {
+      if (!currentState || gameOver || botThinking || currentState.turn !== 'w') return;
+
+      const snapshotBeforePlayer = cloneState(currentState);
+      currentState = applyMoveToState(currentState, move);
+      selectedSquare = null;
+      legalMovesForSelected = [];
+      renderBoard();
+
+      if (checkGameEnd()) return;
+
+      // Ход бота
+      botThinking = true;
+      updateUndoButtonState();
+
+      setTimeout(() => {
+        if (!currentState || gameOver) {
+          botThinking = false;
+          updateUndoButtonState();
+          return;
+        }
+        const botMove = chooseBotMove(currentState, settings.difficulty);
+        if (botMove) {
+          currentState = applyMoveToState(currentState, botMove);
+          // Сохраняем снимок до хода игрока, чтобы кнопка-котик отменяла полный обмен ходами
+          undoStack.push(snapshotBeforePlayer);
+        }
+        botThinking = false;
+        updateUndoButtonState();
+        renderBoard();
+        checkGameEnd();
+      }, 220);
+    }
+
+    function handleSquareClick(r, c) {
+      if (!currentState || gameOver || botThinking || currentState.turn !== 'w') return;
+
+      // Если кликнули по подсвеченному допустимому ходу
+      if (selectedSquare) {
+        const matchingMoves = legalMovesForSelected.filter(m => m.to.r === r && m.to.c === c);
+        if (matchingMoves.length > 0) {
+          if (matchingMoves[0].promotion) {
+            pendingPromotion = matchingMoves;
+            openPromotionModal();
+            return;
+          }
+          commitPlayerMove(matchingMoves[0]);
+          return;
+        }
+      }
+
+      // Выбор своей белой фигуры
+      const piece = currentState.board[r][c];
+      if (piece && piece.color === 'w') {
+        selectedSquare = { r, c };
+        legalMovesForSelected = getLegalMoves(currentState, 'w').filter(
+          m => m.from.r === r && m.from.c === c
+        );
+      } else {
+        selectedSquare = null;
+        legalMovesForSelected = [];
+      }
+      renderBoard();
+    }
+
+    function openPromotionModal() {
+      const container = document.getElementById('promotion-choices');
+      const promoTypes = ['q', 'r', 'b', 'n'];
+      container.innerHTML = promoTypes.map(t => `
+        <button
+          onclick="selectPromotion('${t}')"
+          class="bg-white/90 hover:bg-pink-100 rounded-2xl p-2 h-16 flex items-center justify-center border border-pink-200 active:scale-95 transition"
+        >
+          <div class="w-12 h-12">${renderPieceSVG({ color: 'w', type: t }, settings.pieceStyle)}</div>
+        </button>
+      `).join('');
+      document.getElementById('promotion-modal').classList.remove('hidden');
+    }
+
+    function selectPromotion(promoType) {
+      document.getElementById('promotion-modal').classList.add('hidden');
+      if (!pendingPromotion) return;
+      const chosen = pendingPromotion.find(m => m.promotion === promoType) || pendingPromotion[0];
+      pendingPromotion = null;
+      commitPlayerMove(chosen);
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('chess-board');
+      if (!boardEl || !currentState) return;
+
+      const whiteKingPos = findKing(currentState.board, 'w');
+      const blackKingPos = findKing(currentState.board, 'b');
+      const whiteInCheck = whiteKingPos && isSquareAttacked(currentState.board, whiteKingPos.r, whiteKingPos.c, 'b');
+      const blackInCheck = blackKingPos && isSquareAttacked(currentState.board, blackKingPos.r, blackKingPos.c, 'w');
+
+      const targetMap = new Map();
+      for (const m of legalMovesForSelected) {
+        targetMap.set(`${m.to.r},${m.to.c}`, m);
+      }
+
+      let html = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isLight = (r + c) % 2 === 0;
+          const piece = currentState.board[r][c];
+          const isSelected = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
+          const isLastMove = currentState.lastMove && (
+            (currentState.lastMove.from.r === r && currentState.lastMove.from.c === c) ||
+            (currentState.lastMove.to.r === r && currentState.lastMove.to.c === c)
+          );
+          const isKingChecked =
+            (whiteInCheck && whiteKingPos.r === r && whiteKingPos.c === c) ||
+            (blackInCheck && blackKingPos.r === r && blackKingPos.c === c);
+
+          const legalMove = targetMap.get(`${r},${c}`);
+          const isCapture = legalMove && (piece || legalMove.enPassantCapture);
+
+          const classes = [
+            'square',
+            isLight ? 'light' : 'dark',
+            isSelected ? 'selected' : '',
+            isLastMove ? 'last-move' : '',
+            isKingChecked ? 'in-check' : ''
+          ].filter(Boolean).join(' ');
+
+          let indicator = '';
+          if (legalMove) {
+            indicator = isCapture
+              ? '<div class="move-capture-ring"></div>'
+              : '<div class="move-dot"></div>';
+          }
+
+          const pieceHtml = piece
+            ? `<div class="piece-wrap">${renderPieceSVG(piece, settings.pieceStyle)}</div>`
+            : '';
+
+          html += `<div class="${classes}" onclick="handleSquareClick(${r}, ${c})">${indicator}${pieceHtml}</div>`;
+        }
+      }
+      boardEl.innerHTML = html;
+    }
+
+    /* =====================================================================
+       8. ЭКРАН НАСТРОЕК, БЫСТРАЯ СМЕНА ОФОРМЛЕНИЯ И МОДАЛЬНЫЕ ОКНА
+       ===================================================================== */
+    function renderDifficultyList() {
+      const el = document.getElementById('difficulty-list');
+      el.innerHTML = DIFFICULTIES.map(d => {
+        const active = settings.difficulty === d.id;
+        return `
+          <button
+            onclick="setDifficulty('${d.id}')"
+            class="w-full text-left px-3.5 py-2 rounded-2xl flex items-center justify-between gap-2 transition ${
+              active
+                ? 'bg-pink-500 text-white shadow-sm'
+                : 'bg-white/75 hover:bg-white text-inherit'
+            }"
+          >
+            <span class="font-black text-xs sm:text-sm">${d.name}</span>
+            <span class="text-[11px] font-semibold ${active ? 'text-white/90' : 'opacity-70'}">${d.hint}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderPieceStyleCards(targetId) {
+      const el = document.getElementById(targetId);
+      el.innerHTML = PIECE_STYLES.map(ps => {
+        const active = settings.pieceStyle === ps.id;
+        const samplePiece = ps.id === 'pets'
+          ? { color: 'w', type: 'q' }
+          : ps.id === 'pickme'
+            ? { color: 'w', type: 'q' }
+            : { color: 'w', type: 'n' };
+
+        return `
+          <button
+            onclick="setPieceStyle('${ps.id}')"
+            class="p-2.5 rounded-2xl flex flex-col items-center gap-1 transition ${
+              active
+                ? 'bg-pink-500 text-white shadow-sm ring-2 ring-white'
+                : 'bg-white/75 hover:bg-white text-inherit'
+            }"
+          >
+            <div class="w-10 h-10">${renderPieceSVG(samplePiece, ps.id)}</div>
+            <span class="text-[11px] font-black text-center leading-tight">${ps.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderBoardThemeButtons(targetId) {
+      const el = document.getElementById(targetId);
+      el.innerHTML = BOARD_THEMES.map(bt => {
+        const active = settings.boardTheme === bt.id;
+        return `
+          <button
+            onclick="setBoardTheme('${bt.id}')"
+            title="${bt.name}"
+            class="w-11 h-11 rounded-2xl overflow-hidden grid grid-cols-2 grid-rows-2 border-2 transition ${
+              active ? 'border-pink-600 scale-110 shadow-md' : 'border-white/90'
+            }"
+          >
+            <span style="background:${bt.light}"></span>
+            <span style="background:${bt.dark}"></span>
+            <span style="background:${bt.dark}"></span>
+            <span style="background:${bt.light}"></span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderBgThemeButtons(targetId) {
+      const el = document.getElementById(targetId);
+      el.innerHTML = BG_THEMES.map(gt => {
+        const active = settings.bgTheme === gt.id;
+        return `
+          <button
+            onclick="setBgTheme('${gt.id}')"
+            title="${gt.name}"
+            class="w-11 h-11 rounded-full border-2 transition ${
+              active ? 'border-pink-600 scale-110 shadow-md' : 'border-white/90'
+            }"
+            style="background:${gt.swatch}"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    function renderSetupOptions() {
+      renderDifficultyList();
+      renderPieceStyleCards('piece-style-list');
+      renderBoardThemeButtons('board-theme-list');
+      renderBgThemeButtons('bg-theme-list');
+      refreshHeaderStats();
+    }
+
+    function setDifficulty(id) {
+      settings.difficulty = id;
+      saveSettings();
+      renderDifficultyList();
+    }
+
+    function setPieceStyle(id) {
+      settings.pieceStyle = id;
+      saveSettings();
+      renderPieceStyleCards('piece-style-list');
+      renderPieceStyleCards('live-piece-style-list');
+      renderBoard();
+    }
+
+    function setBoardTheme(id) {
+      settings.boardTheme = id;
+      saveSettings();
+      applyVisualThemes();
+      renderBoardThemeButtons('board-theme-list');
+      renderBoardThemeButtons('live-board-theme-list');
+    }
+
+    function setBgTheme(id) {
+      settings.bgTheme = id;
+      saveSettings();
+      applyVisualThemes();
+      renderBgThemeButtons('bg-theme-list');
+      renderBgThemeButtons('live-bg-theme-list');
+    }
+
+    function openLiveStyleModal() {
+      renderPieceStyleCards('live-piece-style-list');
+      renderBoardThemeButtons('live-board-theme-list');
+      renderBgThemeButtons('live-bg-theme-list');
+      document.getElementById('live-style-modal').classList.remove('hidden');
+    }
+
+    function closeLiveStyleModal() {
+      document.getElementById('live-style-modal').classList.add('hidden');
+    }
+
+    function openStatsModal() {
+      document.getElementById('stat-total-games').textContent = stats.totalGames;
+      document.getElementById('stat-total-time').textContent = formatDuration(stats.totalPlaySeconds);
+      document.getElementById('stat-wins').textContent = stats.wins;
+      document.getElementById('stat-streak').textContent = `${stats.currentStreak} / ${stats.bestStreak}`;
+      document.getElementById('stat-draws-losses').textContent = `${stats.draws} / ${stats.losses}`;
+      document.getElementById('stat-longest').textContent = formatDuration(stats.longestGameSeconds);
+      document.getElementById('stats-modal').classList.remove('hidden');
+    }
+
+    function closeStatsModal() {
+      document.getElementById('stats-modal').classList.add('hidden');
+    }
+
+    function openSafariModal() {
+      document.getElementById('safari-modal').classList.remove('hidden');
+    }
+
+    function closeSafariModal() {
+      document.getElementById('safari-modal').classList.add('hidden');
+    }
+
+    // Сохраняем накопленное время при уходе со страницы / сворачивании Safari
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) saveStats();
+    });
+    window.addEventListener('pagehide', saveStats);
+
+    // Инициализация
+    applyVisualThemes();
+    renderSetupOptions();
+  </script>
+</body>
+</html>
